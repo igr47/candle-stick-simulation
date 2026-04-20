@@ -1,0 +1,3 @@
+/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles/CandlestickSimulator.dir
+/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles/edit_cache.dir
+/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles/rebuild_cache.dir
