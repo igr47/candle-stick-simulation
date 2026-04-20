@@ -192,11 +192,13 @@ public:
         double xMin = limits.X.Min;
         double xMax = limits.X.Max;
         double candleWidth = (xMax - xMin) / maxCandles * 0.7;
+        float candleWidthPx = 6.0f; 
         
         // Plot each candlestick
         for (size_t i = 0; i < candles.size(); i++) {
             const auto& candle = candles[i];
-            double x = candle.timeIndex + i;
+            //double x = candle.timeIndex + i;
+            double x = (double)i;
             
             // Convert data coordinates to pixel coordinates
             ImVec2 highPixel = ImPlot::PlotToPixels(ImVec2(x, candle.high));
@@ -205,8 +207,10 @@ public:
             ImVec2 bodyBottomPixel = ImPlot::PlotToPixels(ImVec2(x, candle.getBodyLow()));
             
             // Calculate body rectangle
-            float bodyLeft = highPixel.x - candleWidth / 2;
-            float bodyRight = highPixel.x + candleWidth / 2;
+            //float bodyLeft = highPixel.x - candleWidth / 2;
+            //float bodyRight = highPixel.x + candleWidth / 2;
+            float bodyLeft  = highPixel.x - candleWidthPx * 0.5f;
+            float bodyRight = highPixel.x + candleWidthPx * 0.5f;
             
             // Set color based on bullish/bearish
             ImU32 color;
