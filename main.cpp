@@ -2,14 +2,15 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 #include "implot.h"
+#include "implot_internal.h"
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <vector>
 #include <random>
 #include <chrono>
+#include <thread>
 #include <cmath>
 #include <deque>
-#include <algorithm>
 
 // Structure to hold candlestick data
 struct Candlestick {
@@ -29,6 +30,8 @@ struct Candlestick {
     double getBodyHigh() const { return std::max(open, close); }
     double getBodyLow() const { return std::min(open, close); }
     double getBodyLength() const { return std::abs(close - open); }
+    double getWickTop() const { return high - getBodyHigh(); }
+    double getWickBottom() const { return getBodyLow() - low; }
     double getTotalRange() const { return high - low; }
 };
 
@@ -42,6 +45,7 @@ private:
     std::uniform_real_distribution<double> noiseDist;
     std::normal_distribution<double> moveDist;
     
+    // Candlestick generation parameters
     double currentOpen;
     double currentHigh;
     double currentLow;
@@ -69,23 +73,36 @@ public:
         candleActive = true;
     }
     
-    void updateMarket(double timeStepSeconds = 0.016) {
+    void updateMarket(double timeStepSeconds = 0.016) { // ~60 FPS
+        // Random walk with momentum and occasional shocks
         double priceChange = trend * timeStepSeconds * 2.0;
+        
+        // Add random noise
         priceChange += moveDist(rng) * volatility * std::sqrt(timeStepSeconds);
         
+        // Occasional volatility spikes (market events)
         if (noiseDist(rng) > 0.95) {
             volatility = std::min(volatility + 0.5, 3.0);
             priceChange += moveDist(rng) * 2.0;
         } else {
+            // Mean-reverting volatility
             volatility = volatility * 0.995 + 0.5 * 0.005;
         }
         
+        // Update price
         currentPrice += priceChange;
+        
+        // Keep price positive
         currentPrice = std::max(currentPrice, 0.01);
+        
+        // Update trend slowly
         trend = trend * 0.99 + priceChange * 0.01;
         
+        // Update current candle extremes
         currentHigh = std::max(currentHigh, currentPrice);
         currentLow = std::min(currentLow, currentPrice);
+        
+        // Simulate volume (higher volume during big moves)
         currentVolume += std::abs(priceChange) * 1000 + 100;
     }
     
@@ -95,7 +112,10 @@ public:
         auto now = std::chrono::steady_clock::now();
         double elapsed = std::chrono::duration<double>(now - candleStartTime).count();
         
-        return elapsed >= candleDurationSeconds;
+        if (elapsed >= candleDurationSeconds) {
+            return true;
+        }
+        return false;
     }
     
     Candlestick completeCurrentCandle() {
@@ -109,6 +129,10 @@ public:
     }
     
     double getCurrentPrice() const { return currentPrice; }
+    double getCurrentHigh() const { return currentHigh; }
+    double getCurrentLow() const { return currentLow; }
+    double getCurrentOpen() const { return currentOpen; }
+    bool isCandleActive() const { return candleActive; }
 };
 
 // Custom candlestick plotter for ImPlot
@@ -116,87 +140,135 @@ class CandlestickPlotter {
 private:
     std::deque<Candlestick> candles;
     int maxCandles;
+    double priceMin;
+    double priceMax;
     
 public:
-    CandlestickPlotter(int maxCandlesToKeep = 100) : maxCandles(maxCandlesToKeep) {}
+    CandlestickPlotter(int maxCandlesToKeep = 100) : maxCandles(maxCandlesToKeep) {
+        priceMin = 90.0;
+        priceMax = 110.0;
+    }
     
     void addCandle(const Candlestick& candle) {
         candles.push_back(candle);
         
-        while ((int)candles.size() > maxCandles) {
+        // Keep only the last N candles
+        while (candles.size() > maxCandles) {
             candles.pop_front();
         }
+        
+        // Update price range for auto-scaling
+        updatePriceRange();
+    }
+    
+    void updatePriceRange() {
+        if (candles.empty()) return;
+        
+        priceMin = candles[0].low;
+        priceMax = candles[0].high;
+        
+        for (const auto& candle : candles) {
+            priceMin = std::min(priceMin, candle.low);
+            priceMax = std::max(priceMax, candle.high);
+        }
+        
+        // Add padding
+        double padding = (priceMax - priceMin) * 0.1;
+        priceMin -= padding;
+        priceMax += padding;
     }
     
     void plotCandlesticks() {
         if (candles.empty()) return;
         
         ImDrawList* drawList = ImPlot::GetPlotDrawList();
+        ImVec2 plotPos = ImPlot::GetPlotPos();
+        ImVec2 plotSize = ImPlot::GetPlotSize();
+        
+        // Get the plot limits
         ImPlotRect limits = ImPlot::GetPlotLimits();
         
+        // Calculate candle width
         double xMin = limits.X.Min;
         double xMax = limits.X.Max;
         double candleWidth = (xMax - xMin) / maxCandles * 0.7;
         
+        // Plot each candlestick
         for (size_t i = 0; i < candles.size(); i++) {
             const auto& candle = candles[i];
-            double x = i; // Use index as x-coordinate
+            double x = candle.timeIndex + i;
             
+            // Convert data coordinates to pixel coordinates
             ImVec2 highPixel = ImPlot::PlotToPixels(ImVec2(x, candle.high));
             ImVec2 lowPixel = ImPlot::PlotToPixels(ImVec2(x, candle.low));
             ImVec2 bodyTopPixel = ImPlot::PlotToPixels(ImVec2(x, candle.getBodyHigh()));
             ImVec2 bodyBottomPixel = ImPlot::PlotToPixels(ImVec2(x, candle.getBodyLow()));
             
+            // Calculate body rectangle
             float bodyLeft = highPixel.x - candleWidth / 2;
             float bodyRight = highPixel.x + candleWidth / 2;
             
-            ImU32 color = candle.isBullish() ? IM_COL32(0, 255, 0, 255) : IM_COL32(255, 0, 0, 255);
+            // Set color based on bullish/bearish
+            ImU32 color;
+            if (candle.isBullish()) {
+                color = IM_COL32(0, 255, 0, 255); // Green for bullish
+            } else {
+                color = IM_COL32(255, 0, 0, 255); // Red for bearish
+            }
             
-            // Draw wick
+            // Draw the wick (line from high to low)
             drawList->AddLine(ImVec2(highPixel.x, highPixel.y), 
                             ImVec2(lowPixel.x, lowPixel.y), 
                             color, 1.0f);
             
-            // Draw body
+            // Draw the body (filled rectangle)
             if (candle.isBullish()) {
+                // Bullish: fill from open to close
                 drawList->AddRectFilled(ImVec2(bodyLeft, bodyBottomPixel.y),
                                       ImVec2(bodyRight, bodyTopPixel.y),
                                       color);
             } else {
+                // Bearish: fill from close to open
                 drawList->AddRectFilled(ImVec2(bodyLeft, bodyTopPixel.y),
                                       ImVec2(bodyRight, bodyBottomPixel.y),
                                       color);
             }
             
-            // Draw outline
+            // Draw body outline
             drawList->AddRect(ImVec2(bodyLeft, bodyTopPixel.y),
                             ImVec2(bodyRight, bodyBottomPixel.y),
                             IM_COL32(255, 255, 255, 255), 0.0f, 0, 1.0f);
         }
     }
     
-    void plotMovingAverage() {
-        if (candles.size() < 10) return;
+    void plotVolumeBars() {
+        if (candles.empty()) return;
         
-        std::vector<double> maValues;
-        std::vector<double> xValues;
-        int maPeriod = 10;
-        
-        for (size_t i = maPeriod - 1; i < candles.size(); i++) {
-            double sum = 0;
-            for (int j = 0; j < maPeriod; j++) {
-                sum += candles[i - j].close;
+        // Switch to volume y-axis (assuming we have a secondary y-axis)
+        if (ImPlot::BeginAlignedPlots("##Volume", ImAxis_Y2)) {
+            ImPlot::SetNextAxesLimits(0, candles.size(), 0, 50000);
+            
+            if (ImPlot::BeginPlot("Volume", ImVec2(-1, 150))) {
+                ImPlot::SetupAxis(ImAxis_X1, "Time");
+                ImPlot::SetupAxis(ImAxis_Y1, "Volume");
+
+                for (size_t i = 0; i < candles.size(); i++) {
+                    const auto& candle = candles[i];
+                    double x = candle.timeIndex + i;
+                    
+                    ImU32 color = candle.isBullish() ? 
+                        IM_COL32(0, 100, 0, 200) : IM_COL32(100, 0, 0, 200);
+                    
+                    ImPlot::PlotBars("Volume", &x, &candle.volume, 1, 0.8);
+                }
+                ImPlot::EndPlot();
             }
-            maValues.push_back(sum / maPeriod);
-            xValues.push_back(i);
         }
-        
-        // Plot moving average line
-        ImPlot::PlotLine("MA-10", xValues.data(), maValues.data(), maValues.size());
     }
     
     const std::deque<Candlestick>& getCandles() const { return candles; }
-    void clear() { candles.clear(); }
+    double getPriceMin() const { return priceMin; }
+    double getPriceMax() const { return priceMax; }
 };
 
 // Helper function to display candlestick statistics
@@ -215,37 +287,29 @@ void displayStatistics(const std::deque<Candlestick>& candles) {
     ImGui::Text("Close: $%.2f", latest.close);
     ImGui::Text("Volume: %.0f", latest.volume);
     
+    // Calculate percentage change
     double change = ((latest.close - latest.open) / latest.open) * 100.0;
     ImGui::Text("Change: %.2f%%", change);
     
+    // Candle analysis
     ImGui::Separator();
     ImGui::Text("Candle Analysis:");
     ImGui::Text("Type: %s", latest.isBullish() ? "Bullish (Green)" : "Bearish (Red)");
+    ImGui::Text("Body/Wick Ratio: %.2f", latest.getBodyLength() / latest.getTotalRange());
     
-    if (latest.getTotalRange() > 0) {
-        ImGui::Text("Body/Wick Ratio: %.2f", latest.getBodyLength() / latest.getTotalRange());
-    }
-    
+    // Performance statistics
     if (candles.size() > 1) {
         double totalChange = ((candles.back().close - candles.front().open) / candles.front().open) * 100.0;
         ImGui::Text("Total Change (last %zu candles): %.2f%%", candles.size(), totalChange);
     }
     
+    // Volatility indicator
     double avgRange = 0;
     for (const auto& candle : candles) {
         avgRange += candle.getTotalRange();
     }
     avgRange /= candles.size();
     ImGui::Text("Avg. Range: $%.2f", avgRange);
-    
-    // Add some color coding for the latest candle
-    ImGui::Separator();
-    ImGui::Text("Signal:");
-    if (latest.isBullish()) {
-        ImGui::TextColored(ImVec4(0, 1, 0, 1), "Bullish Sentiment");
-    } else {
-        ImGui::TextColored(ImVec4(1, 0, 0, 1), "Bearish Sentiment");
-    }
     
     ImGui::End();
 }
@@ -257,11 +321,12 @@ private:
     MarketSimulator market;
     CandlestickPlotter plotter;
     bool running;
+    double lastUpdateTime;
+    double candleStartTime;
     int candleCounter;
-    float candleDuration;
     
 public:
-    CandlestickApp() : running(true), candleCounter(0), candleDuration(5.0f) {
+    CandlestickApp() : running(true), lastUpdateTime(0), candleStartTime(0), candleCounter(0) {
         initializeGLFW();
         setupImGui();
     }
@@ -275,6 +340,7 @@ public:
             throw std::runtime_error("Failed to initialize GLFW");
         }
         
+        // Set OpenGL version to 3.3
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -286,7 +352,9 @@ public:
         }
         
         glfwMakeContextCurrent(window);
-        glfwSwapInterval(1);
+        glfwSwapInterval(1); // Enable vsync
+        
+        // Setup mouse callbacks
         glfwSetWindowUserPointer(window, this);
     }
     
@@ -301,11 +369,8 @@ public:
         ImGui_ImplGlfw_InitForOpenGL(window, true);
         ImGui_ImplOpenGL3_Init("#version 330");
         
+        // Set ImGui style
         ImGui::StyleColorsDark();
-        
-        // ImPlot style
-        //ImPlot::GetStyle().Colors[ImPlotCol_Line] = IM_COL32(255, 255, 0, 255);
-        ImPlot::GetStyle().Colors[ImPlotCol_PlotBorder] = ImVec4(1.0f, 1.0f, 0.0f, 1.0f); // Yellow
     }
     
     void cleanup() {
@@ -321,81 +386,104 @@ public:
     void updateMarket(double deltaTime) {
         market.updateMarket(deltaTime);
         
-        if (market.isCandleComplete(candleDuration)) {
+        // Check if current candle is complete (5 seconds per candle)
+        if (market.isCandleComplete(5.0)) {
+            // Complete the current candle
             Candlestick newCandle = market.completeCurrentCandle();
             newCandle.timeIndex = candleCounter++;
             plotter.addCandle(newCandle);
+            
+            // Start a new candle
             market.startNewCandle();
         }
     }
     
     void render() {
+        // Start ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         
-        // Main window
+        // Create main window
         ImGui::Begin("Candlestick Market Simulator", nullptr, ImGuiWindowFlags_NoCollapse);
         
-        // Control panel
+        // Display current price in title bar
         ImGui::Text("Current Price: $%.2f", market.getCurrentPrice());
-        ImGui::Text("Candles Generated: %zu", plotter.getCandles().size());
+        ImGui::Text("Candles Generated: %d", plotter.getCandles().size());
         ImGui::SameLine();
         
+        // Control buttons
         if (ImGui::Button(running ? "Pause" : "Resume")) {
             running = !running;
         }
         ImGui::SameLine();
         if (ImGui::Button("Reset")) {
-            plotter.clear();
+            // Reset simulation
+            plotter = CandlestickPlotter(100);
             market = MarketSimulator();
             candleCounter = 0;
         }
         
-        // Candle duration slider
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(150);
-        ImGui::SliderFloat("Candle Duration", &candleDuration, 1.0f, 10.0f, "%.1f sec");
-        
         ImGui::Separator();
         
-        // Candlestick chart
+        // Create plot for candlesticks
         ImVec2 plotSize = ImGui::GetContentRegionAvail();
-        plotSize.y -= 200;
+        plotSize.y -= 200; // Reserve space for volume plot
         
         if (ImPlot::BeginPlot("##CandlestickChart", plotSize)) {
-            ImPlot::SetupAxis(ImAxis_X1, "Candle Number");
-            ImPlot::SetupAxis(ImAxis_Y1, "Price ($)");
+            // Setup axes
+            //ImPlot::SetupAxis(ImAxis_X1, "Candle Number");
+            //ImPlot::SetupAxis(ImAxis_Y1, "Price");
+            ImPlot::SetupAxis(ImAxis_X1, "Time (Candles)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxis(ImAxis_Y1, "Price ($)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxisLimits(ImAxis_X1, 0, 100);
+            ImPlot::SetupAxisLimits(ImAxis_Y1, 80, 120);
             
-            // Set axis flags
-            ImPlot::SetupAxis(ImAxis_X1, nullptr, ImPlotAxisFlags_AutoFit);
-            ImPlot::SetupAxis(ImAxis_Y1, nullptr, ImPlotAxisFlags_AutoFit);
-            
-            // Plot candlesticks
+            // Set axis flags for better visualization
+            // Plot the candlesticks
             plotter.plotCandlesticks();
             
-            // Plot moving average
-            plotter.plotMovingAverage();
+            // Optionally plot a moving average line
+            if (plotter.getCandles().size() > 5) {
+                std::vector<double> maValues;
+                std::vector<double> xValues;
+                int maPeriod = std::min(10, (int)plotter.getCandles().size());
+                
+                for (size_t i = maPeriod - 1; i < plotter.getCandles().size(); i++) {
+                    double sum = 0;
+                    for (int j = 0; j < maPeriod; j++) {
+                        sum += plotter.getCandles()[i - j].close;
+                    }
+                    maValues.push_back(sum / maPeriod);
+                    xValues.push_back(i);
+                }
+                
+                //ImPlot::SetNextLineStyle(ImVec4(1, 1, 0, 1), 1.5f);
+                ImPlotSpec ma_spec;
+                ma_spec.LineColor = ImVec4(1, 1, 0, 1);  // Yellow
+                ma_spec.LineWeight = 1.5f;
+                ImPlot::PlotLine("MA-10", xValues.data(), maValues.data(), maValues.size(),ma_spec);
+            }
             
             ImPlot::EndPlot();
         }
         
-        // Volume chart
+        // Volume subplot
         if (ImPlot::BeginPlot("##VolumeChart", ImVec2(-1, 150))) {
-            ImPlot::SetupAxis(ImAxis_X1, "Candle Number");
+            ImPlot::SetupAxis(ImAxis_X1, "Time (Candle)");
             ImPlot::SetupAxis(ImAxis_Y1, "Volume");
             
+            // Plot volume bars
             const auto& candles = plotter.getCandles();
-            if (!candles.empty()) {
-                std::vector<double> volumes;
-                std::vector<double> indices;
+            for (size_t i = 0; i < candles.size(); i++) {
+                double x = i;
+                ImU32 color = candles[i].isBullish() ? 
+                    IM_COL32(0, 200, 0, 150) : IM_COL32(200, 0, 0, 150);
                 
-                for (size_t i = 0; i < candles.size(); i++) {
-                    volumes.push_back(candles[i].volume);
-                    indices.push_back(i);
-                }
-                
-                ImPlot::PlotBars("Volume", indices.data(), volumes.data(), volumes.size(), 0.8);
+                // Simplified volume plot using ImPlot API
+                std::vector<double> xs = {x};
+                std::vector<double> vols = {candles[i].volume};
+                ImPlot::PlotBars("Volume", xs.data(), vols.data(), xs.size(), 0.8);
             }
             
             ImPlot::EndPlot();
@@ -403,24 +491,10 @@ public:
         
         ImGui::End();
         
-        // Statistics window
+        // Display statistics in a separate window
         displayStatistics(plotter.getCandles());
         
-        // Help window
-        ImGui::Begin("Help");
-        ImGui::Text("Controls:");
-        ImGui::BulletText("Pause/Resume - Freeze/Unfreeze simulation");
-        ImGui::BulletText("Reset - Start over");
-        ImGui::BulletText("Candle Duration - Change how fast candles form");
-        ImGui::BulletText("ESC - Exit application");
-        ImGui::Separator();
-        ImGui::Text("Candlestick Colors:");
-        ImGui::TextColored(ImVec4(0, 1, 0, 1), "Green (Bullish) - Price went up");
-        ImGui::TextColored(ImVec4(1, 0, 0, 1), "Red (Bearish) - Price went down");
-        ImGui::Text("Yellow Line - 10-period Moving Average");
-        ImGui::End();
-        
-        // Render
+        // Render ImGui
         ImGui::Render();
         int display_w, display_h;
         glfwGetFramebufferSize(window, &display_w, &display_h);
@@ -440,6 +514,8 @@ public:
             auto currentTime = std::chrono::steady_clock::now();
             double deltaTime = std::chrono::duration<double>(currentTime - lastTime).count();
             lastTime = currentTime;
+            
+            // Limit delta time to avoid large jumps
             deltaTime = std::min(deltaTime, 0.033);
             
             if (running) {
@@ -448,6 +524,7 @@ public:
             
             render();
             
+            // Handle window close
             if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
                 glfwSetWindowShouldClose(window, true);
             }
