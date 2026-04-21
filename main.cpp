@@ -436,10 +436,10 @@ public:
         
         if (ImPlot::BeginPlot("##CandlestickChart", plotSize)) {
             // Setup axes
-            //ImPlot::SetupAxis(ImAxis_X1, "Candle Number");
-            //ImPlot::SetupAxis(ImAxis_Y1, "Price");
-            ImPlot::SetupAxis(ImAxis_X1, "Time (Candles)", ImPlotAxisFlags_AutoFit);
-            ImPlot::SetupAxis(ImAxis_Y1, "Price ($)", ImPlotAxisFlags_AutoFit);
+            //ImPlot::SetupAxis(ImAxis_X1, "Time (Candles)", ImPlotAxisFlags_AutoFit);
+            //ImPlot::SetupAxis(ImAxis_Y1, "Price ($)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxisLimits(ImAxis_X1, 0, plotter.getCandles().size(), ImGuiCond_Always);
+            ImPlot::SetupAxisLimits(ImAxis_Y1, plotter.getPriceMin(), plotter.getPriceMax(), ImGuiCond_Always);
             ImPlot::SetupAxisLimits(ImAxis_X1, 0, 100);
             ImPlot::SetupAxisLimits(ImAxis_Y1, 80, 120);
             
