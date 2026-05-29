@@ -344,8 +344,25 @@ CMakeFiles/CandlestickSimulator.dir/main.cpp.o: \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/ostream.tcc \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/istream \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/istream.tcc \
-  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/vector \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/memory \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_tempbuf.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_uninitialized.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_raw_storage_iter.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/align.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/unique_ptr.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/shared_ptr.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/shared_ptr_base.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/allocated_ptr.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/ext/aligned_buffer.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/ext/concurrence.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/shared_ptr_atomic.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/atomic_base.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/atomic_lockfree_defines.h \
+  /usr/lib/llvm-19/lib/clang/19/include/sanitizer/tsan_interface.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/backward/auto_ptr.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/pstl/glue_memory_defs.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/pstl/execution_defs.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/vector \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_vector.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_bvector.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/vector.tcc \
@@ -358,7 +375,6 @@ CMakeFiles/CandlestickSimulator.dir/main.cpp.o: \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/numeric \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_numeric.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/pstl/glue_numeric_defs.h \
-  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/pstl/execution_defs.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/chrono \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/chrono.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/ratio \
@@ -366,8 +382,12 @@ CMakeFiles/CandlestickSimulator.dir/main.cpp.o: \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/parse_numbers.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/thread \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/std_thread.h \
-  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/unique_ptr.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/this_thread_sleep.h \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/deque \
   /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_deque.h \
-  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/deque.tcc
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/deque.tcc \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/algorithm \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_algo.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/algorithmfwd.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/bits/stl_heap.h \
+  /usr/lib/gcc/x86_64-linux-gnu/15/../../../../include/c++/15/pstl/glue_algorithm_defs.h

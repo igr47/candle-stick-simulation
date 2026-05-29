@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/igris/git_projects/candle-stick-simulation/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
