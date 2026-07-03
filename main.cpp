@@ -13,6 +13,11 @@
 #include <cmath>
 #include <deque>
 #include <algorithm>
+#include <mutex>
+#include <shared_mutex>
+#include <atomic>
+#include <condition_variable>
+#include <sstream>
 
 // Structure to hold candlestick data
 struct Candlestick {
