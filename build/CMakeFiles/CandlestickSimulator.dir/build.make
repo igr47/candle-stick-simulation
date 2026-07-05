@@ -76,127 +76,127 @@ CMakeFiles/CandlestickSimulator.dir/main.cpp.o: CMakeFiles/CandlestickSimulator.
 CMakeFiles/CandlestickSimulator.dir/main.cpp.o: /home/igris/git_projects/candle-stick-simulation/main.cpp
 CMakeFiles/CandlestickSimulator.dir/main.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/CandlestickSimulator.dir/main.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/main.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/main.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/main.cpp.o -c /home/igris/git_projects/candle-stick-simulation/main.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/main.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/main.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/main.cpp.o -c /home/igris/git_projects/candle-stick-simulation/main.cpp
 
 CMakeFiles/CandlestickSimulator.dir/main.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/main.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/main.cpp > CMakeFiles/CandlestickSimulator.dir/main.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/main.cpp > CMakeFiles/CandlestickSimulator.dir/main.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/main.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/main.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/main.cpp -o CMakeFiles/CandlestickSimulator.dir/main.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/main.cpp -o CMakeFiles/CandlestickSimulator.dir/main.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o: /home/igris/git_projects/candle-stick-simulation/imgui/imgui.cpp
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui.cpp
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o: /home/igris/git_projects/candle-stick-simulation/imgui/imgui_draw.cpp
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui_draw.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui_draw.cpp
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui_draw.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui_draw.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui_draw.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui_draw.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_draw.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o: /home/igris/git_projects/candle-stick-simulation/imgui/imgui_tables.cpp
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui_tables.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui_tables.cpp
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui_tables.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui_tables.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui_tables.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui_tables.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_tables.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o: /home/igris/git_projects/candle-stick-simulation/imgui/imgui_widgets.cpp
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui_widgets.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/imgui_widgets.cpp
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui_widgets.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/imgui_widgets.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui_widgets.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/imgui_widgets.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/imgui_widgets.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o: /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_glfw.cpp
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_glfw.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_glfw.cpp
 
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_glfw.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_glfw.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_glfw.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_glfw.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_glfw.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o: /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_opengl3.cpp
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_opengl3.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.o -c /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_opengl3.cpp
 
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_opengl3.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_opengl3.cpp > CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_opengl3.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/imgui/backends/imgui_impl_opengl3.cpp -o CMakeFiles/CandlestickSimulator.dir/imgui/backends/imgui_impl_opengl3.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o: /home/igris/git_projects/candle-stick-simulation/implot/implot.cpp
 CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o -c /home/igris/git_projects/candle-stick-simulation/implot/implot.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.o -c /home/igris/git_projects/candle-stick-simulation/implot/implot.cpp
 
 CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/implot/implot.cpp > CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/implot/implot.cpp > CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/implot/implot.cpp -o CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/implot/implot.cpp -o CMakeFiles/CandlestickSimulator.dir/implot/implot.cpp.s
 
 CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o: CMakeFiles/CandlestickSimulator.dir/flags.make
 CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o: /home/igris/git_projects/candle-stick-simulation/implot/implot_items.cpp
 CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o: CMakeFiles/CandlestickSimulator.dir/compiler_depend.ts
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/igris/git_projects/candle-stick-simulation/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o -c /home/igris/git_projects/candle-stick-simulation/implot/implot_items.cpp
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o -MF CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o.d -o CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.o -c /home/igris/git_projects/candle-stick-simulation/implot/implot_items.cpp
 
 CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.i: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.i"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/implot/implot_items.cpp > CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.i
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/igris/git_projects/candle-stick-simulation/implot/implot_items.cpp > CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.i
 
 CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.s"
-	/usr/bin/clang++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/implot/implot_items.cpp -o CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.s
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/igris/git_projects/candle-stick-simulation/implot/implot_items.cpp -o CMakeFiles/CandlestickSimulator.dir/implot/implot_items.cpp.s
 
 # Object files for target CandlestickSimulator
 CandlestickSimulator_OBJECTS = \

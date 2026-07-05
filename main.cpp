@@ -16,8 +16,8 @@
 #include <mutex>
 #include <shared_mutex>
 #include <atomic>
-#include <condition_variable>
-#include <sstream>
+#include <iomanip>
+#include <unordered_map>
 
 // Structure to hold candlestick data
 struct Candlestick {
@@ -42,7 +42,123 @@ struct Candlestick {
     double getTotalRange() const { return high - low; }
 };
 
-// Market simulator that generates realistic price movements
+// Thread-safe market data container
+class MarketData {
+private:
+    mutable std::shared_mutex mutex;
+    std::deque<Candlestick> candles;
+    std::deque<std::pair<double, double>> priceHistory;
+    double currentPrice;
+    double currentOpen;
+    double currentHigh;
+    double currentLow;
+    double currentVolume;
+    int candleCounter;
+    double priceMin;
+    double priceMax;
+    size_t maxCandles;
+    
+public:
+    MarketData(size_t maxCandlesToKeep = 200) 
+        : currentPrice(100.0), currentOpen(100.0), currentHigh(100.0), 
+          currentLow(100.0), currentVolume(0.0), candleCounter(0),
+          priceMin(90.0), priceMax(110.0), maxCandles(maxCandlesToKeep) {}
+    
+    void updatePrice(double price) {
+        std::unique_lock<std::shared_mutex> lock(mutex);
+        currentPrice = price;
+        currentHigh = std::max(currentHigh, price);
+        currentLow = std::min(currentLow, price);
+    }
+    
+    void addCandle(const Candlestick& candle) {
+        std::unique_lock<std::shared_mutex> lock(mutex);
+        candles.push_back(candle);
+        while (candles.size() > maxCandles) {
+            candles.pop_front();
+        }
+        candleCounter++;
+        updatePriceRange();
+    }
+    
+    void startNewCandle() {
+        std::unique_lock<std::shared_mutex> lock(mutex);
+        currentOpen = currentPrice;
+        currentHigh = currentPrice;
+        currentLow = currentPrice;
+        currentVolume = 0;
+    }
+    
+    void addPricePoint(double candleIndex, double price) {
+        std::unique_lock<std::shared_mutex> lock(mutex);
+        priceHistory.push_back({candleIndex, price});
+        while (priceHistory.size() > 2000) {
+            priceHistory.pop_front();
+        }
+    }
+    
+    std::deque<Candlestick> getCandles() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return candles;
+    }
+    
+    std::deque<std::pair<double, double>> getPriceHistory() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return priceHistory;
+    }
+    
+    Candlestick getLiveCandle() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return Candlestick(currentOpen, currentHigh, currentLow, currentPrice, 
+                          currentVolume, candleCounter);
+    }
+    
+    double getCurrentPrice() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return currentPrice;
+    }
+    
+    double getCurrentOpen() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return currentOpen;
+    }
+    
+    int getCandleCounter() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return candleCounter;
+    }
+    
+    size_t getCandleCount() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return candles.size();
+    }
+    
+    double getPriceMin() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return priceMin;
+    }
+    
+    double getPriceMax() const {
+        std::shared_lock<std::shared_mutex> lock(mutex);
+        return priceMax;
+    }
+    
+private:
+    void updatePriceRange() {
+        if (candles.empty()) return;
+        priceMin = candles[0].low;
+        priceMax = candles[0].high;
+        for (const auto& candle : candles) {
+            priceMin = std::min(priceMin, candle.low);
+            priceMax = std::max(priceMax, candle.high);
+        }
+        double padding = (priceMax - priceMin) * 0.15;
+        priceMin -= padding;
+        priceMax += padding;
+    }
+};
+
+// Market simulator
 class MarketSimulator {
 private:
     double currentPrice;
@@ -52,7 +168,6 @@ private:
     std::uniform_real_distribution<double> noiseDist;
     std::normal_distribution<double> moveDist;
     
-    // Candlestick generation parameters
     double currentOpen;
     double currentHigh;
     double currentLow;
@@ -67,7 +182,6 @@ public:
         volatility = 0.5;
         noiseDist = std::uniform_real_distribution<double>(-0.2, 0.2);
         moveDist = std::normal_distribution<double>(0.0, 1.0);
-        
         resetCandle();
     }
     
@@ -80,176 +194,147 @@ public:
         candleActive = true;
     }
     
-    void updateMarket(double timeStepSeconds = 0.016) { // ~60 FPS
-        // Random walk with momentum and occasional shocks
+    void updateMarket(double timeStepSeconds = 0.016) {
         double priceChange = trend * timeStepSeconds * 2.0;
-        
-        // Add random noise
         priceChange += moveDist(rng) * volatility * std::sqrt(timeStepSeconds);
         
-        // Occasional volatility spikes (market events)
         if (noiseDist(rng) > 0.95) {
             volatility = std::min(volatility + 0.5, 3.0);
             priceChange += moveDist(rng) * 2.0;
         } else {
-            // Mean-reverting volatility
             volatility = volatility * 0.995 + 0.5 * 0.005;
         }
         
-        // Update price
         currentPrice += priceChange;
-        
-        // Keep price positive
         currentPrice = std::max(currentPrice, 0.01);
-        
-        // Update trend slowly
         trend = trend * 0.99 + priceChange * 0.01;
-        
-        // Update current candle extremes
         currentHigh = std::max(currentHigh, currentPrice);
         currentLow = std::min(currentLow, currentPrice);
-        
-        // Simulate volume (higher volume during big moves)
         currentVolume += std::abs(priceChange) * 1000 + 100;
     }
     
-    bool isCandleComplete(double candleDurationSeconds = 5.0) {
+    bool isCandleComplete(double candleDurationSeconds = 2.0) {
         if (!candleActive) return false;
-        
         auto now = std::chrono::steady_clock::now();
         double elapsed = std::chrono::duration<double>(now - candleStartTime).count();
-        
-        if (elapsed >= candleDurationSeconds) {
-            return true;
-        }
-        return false;
+        return elapsed >= candleDurationSeconds;
     }
     
-    Candlestick completeCurrentCandle() {
-        Candlestick candle(currentOpen, currentHigh, currentLow, currentPrice, currentVolume, 0);
+    Candlestick completeCurrentCandle(int candleCounter) {
+        Candlestick candle(currentOpen, currentHigh, currentLow, currentPrice, 
+                          currentVolume, candleCounter);
         candleActive = false;
         return candle;
     }
     
-    void startNewCandle() {
-        resetCandle();
-    }
-
-    Candlestick getCurrentLiveCandle(int timeIndex) const {
-        return Candlestick(currentOpen, currentHigh, currentLow, currentPrice, currentVolume, timeIndex);
-    }
-    
     double getCurrentPrice() const { return currentPrice; }
-    double getCurrentHigh() const { return currentHigh; }
-    double getCurrentLow() const { return currentLow; }
-    double getCurrentOpen() const { return currentOpen; }
-    bool isCandleActive() const { return candleActive; }
 };
 
-// Custom candlestick plotter for ImPlot
+// Terminal display thread function
+void terminalDisplayThread(std::shared_ptr<MarketData> data, 
+                          std::atomic<bool>& running,
+                          std::atomic<bool>& terminalActive) {
+    std::cout << "Terminal display started.\n";
+    
+    while (running && terminalActive) {
+        #ifdef _WIN32
+            system("cls");
+        #else
+            system("clear");
+        #endif
+        
+        double price = data->getCurrentPrice();
+        double open = data->getCurrentOpen();
+        double change = ((price - open) / open) * 100.0;
+        auto candles = data->getCandles();
+        
+        std::cout << "=== Market Simulation Terminal Display ===\n";
+        std::cout << "----------------------------------------\n";
+        std::cout << "Current Price: $" << std::fixed << std::setprecision(2) << price;
+        std::cout << " (" << (change >= 0 ? "+" : "") << change << "%)\n";
+        std::cout << "Open Price:    $" << open << "\n";
+        
+        if (!candles.empty()) {
+            const auto& latest = candles.back();
+            std::cout << "----------------------------------------\n";
+            std::cout << "Latest Candle:\n";
+            std::cout << "  High:  $" << latest.high << "\n";
+            std::cout << "  Low:   $" << latest.low << "\n";
+            std::cout << "  Close: $" << latest.close << "\n";
+            std::cout << "  Volume: " << latest.volume << "\n";
+            std::cout << "  Type: " << (latest.isBullish() ? "Bullish" : "Bearish") << "\n";
+            
+            if (candles.size() >= 10) {
+                double ma10 = 0;
+                for (size_t i = candles.size() - 10; i < candles.size(); i++) {
+                    ma10 += candles[i].close;
+                }
+                ma10 /= 10;
+                std::cout << "----------------------------------------\n";
+                std::cout << "MA-10: $" << ma10 << "\n";
+                std::cout << "Total Candles: " << candles.size() << "\n";
+            }
+        }
+        
+        std::cout << "----------------------------------------\n";
+        std::cout << "Updates every 1 second.\n";
+        
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+    std::cout << "Terminal display stopped.\n";
+}
+
+// Custom candlestick plotter
 class CandlestickPlotter {
-private:
-    std::deque<Candlestick> candles;
-    int maxCandles;
-    double priceMin;
-    double priceMax;
-    
 public:
-    CandlestickPlotter(int maxCandlesToKeep = 200) : maxCandles(maxCandlesToKeep) {
-        priceMin = 90.0;
-        priceMax = 110.0;
-    }
-    
-    void addCandle(const Candlestick& candle) {
-        candles.push_back(candle);
-        
-        // Keep only the last N candles
-        while (candles.size() > maxCandles) {
-            candles.pop_front();
-        }
-        
-        // Update price range for auto-scaling
-        updatePriceRange();
-    }
-    
-    void updatePriceRange() {
-        if (candles.empty()) return;
-        
-        priceMin = candles[0].low;
-        priceMax = candles[0].high;
-        
-        for (const auto& candle : candles) {
-            priceMin = std::min(priceMin, candle.low);
-            priceMax = std::max(priceMax, candle.high);
-        }
-        
-        // Add padding
-        double padding = (priceMax - priceMin) * 0.15;
-        priceMin -= padding;
-        priceMax += padding;
-    }
-    
-    void plotCandlesticks(const Candlestick* liveCandle = nullptr, double xMin = -1, double xMax = -1) {
-        if (candles.empty()) return;
+    void plotCandlesticks(const std::deque<Candlestick>& candles,
+                         const Candlestick* liveCandle,
+                         double xMin, double xMax) {
+        if (candles.empty() && !liveCandle) return;
         
         ImDrawList* drawList = ImPlot::GetPlotDrawList();
         
-        // Determine which candles to plot based on visible range
         size_t startIdx = 0;
         size_t endIdx = candles.size();
         
         if (xMin >= 0 && xMax >= 0) {
             startIdx = std::max((size_t)0, (size_t)std::floor(xMin));
-            endIdx = std::min((size_t)candles.size(), (size_t)std::ceil(xMax));
+            endIdx = std::min(candles.size(), (size_t)std::ceil(xMax) + 1);
         }
         
         float candleWidthPx = 8.0f;
         
-        // Plot each candlestick
         for (size_t i = startIdx; i < endIdx; i++) {
+            if (i >= candles.size()) break;
             const auto& candle = candles[i];
             double x = (double)i;
             
-            // Convert data coordinates to pixel coordinates
             ImVec2 highPixel = ImPlot::PlotToPixels(ImVec2(x, candle.high));
             ImVec2 lowPixel = ImPlot::PlotToPixels(ImVec2(x, candle.low));
             ImVec2 bodyTopPixel = ImPlot::PlotToPixels(ImVec2(x, candle.getBodyHigh()));
             ImVec2 bodyBottomPixel = ImPlot::PlotToPixels(ImVec2(x, candle.getBodyLow()));
             
-            // Calculate body rectangle
             float bodyLeft  = highPixel.x - candleWidthPx * 0.5f;
             float bodyRight = highPixel.x + candleWidthPx * 0.5f;
             
-            // Set color based on bullish/bearish
-            ImU32 color;
-            if (candle.isBullish()) {
-                color = IM_COL32(0, 230, 118, 255); // Green for bullish
-            } else {
-                color = IM_COL32(255, 82, 82, 255); // Red for bearish
-            }
+            ImU32 color = candle.isBullish() ? 
+                IM_COL32(0, 230, 118, 255) : IM_COL32(255, 82, 82, 255);
             
-            // Draw the wick (line from high to low)
             drawList->AddLine(ImVec2(highPixel.x, highPixel.y), 
-                            ImVec2(lowPixel.x, lowPixel.y), 
-                            color, 1.5f);
+                            ImVec2(lowPixel.x, lowPixel.y), color, 1.5f);
             
-            // Draw the body (filled rectangle)
             float topY = std::min(bodyTopPixel.y, bodyBottomPixel.y);
             float botY = std::max(bodyTopPixel.y, bodyBottomPixel.y);
             if (std::abs(botY - topY) < 1.0f) botY = topY + 1.0f;
             
             drawList->AddRectFilled(ImVec2(bodyLeft, topY),
-                                  ImVec2(bodyRight, botY),
-                                  color);
-            
-            // Draw body outline
+                                  ImVec2(bodyRight, botY), color);
             drawList->AddRect(ImVec2(bodyLeft, topY),
                             ImVec2(bodyRight, botY),
                             IM_COL32(255, 255, 255, 100), 0.0f, 0, 1.0f);
         }
 
-        // Plot live candle if provided
-        if (liveCandle != nullptr && (xMin < 0 || candles.size() >= xMin)) {
+        if (liveCandle != nullptr) {
             size_t i = candles.size();
             const auto& candle = *liveCandle;
             double x = (double)i;
@@ -262,198 +347,86 @@ public:
             float bodyLeft  = highPixel.x - candleWidthPx * 0.5f;
             float bodyRight = highPixel.x + candleWidthPx * 0.5f;
             
-            bool bullish = candle.close > candle.open;
+            ImU32 color = candle.isBullish() ? 
+                IM_COL32(0, 230, 118, 180) : IM_COL32(255, 82, 82, 180);
             
-            ImU32 color = bullish 
-                ? IM_COL32(0, 230, 118, 180)
-                : IM_COL32(255, 82, 82, 180);
+            drawList->AddLine(ImVec2(highPixel.x, highPixel.y),
+                            ImVec2(highPixel.x, lowPixel.y), color, 1.5f);
             
-            // Draw wick
-            drawList->AddLine(
-                ImVec2(highPixel.x, highPixel.y),
-                ImVec2(highPixel.x, lowPixel.y),
-                color, 1.5f
-            );
-            
-            float top    = std::min(openPixel.y, closePixel.y);
+            float top = std::min(openPixel.y, closePixel.y);
             float bottom = std::max(openPixel.y, closePixel.y);
+            if (fabs(top - bottom) < 1.0f) bottom = top + 1.0f;
             
-            if (fabs(top - bottom) < 1.0f)
-                bottom = top + 1.0f;
-            
-            drawList->AddRectFilled(
-                ImVec2(bodyLeft, top),
-                ImVec2(bodyRight, bottom),
-                color
-            );
-            
-            // Add outline for live candle
+            drawList->AddRectFilled(ImVec2(bodyLeft, top),
+                                  ImVec2(bodyRight, bottom), color);
             drawList->AddRect(ImVec2(bodyLeft, top),
                             ImVec2(bodyRight, bottom),
                             IM_COL32(255, 255, 255, 200), 0.0f, 0, 1.5f);
         }
     }
-    
-    void plotVolumeBars(double xMin, double xMax) {
-        if (candles.empty()) return;
-        
-        const auto& candles = getCandles();
-        
-        // Determine which volume bars to plot
-        size_t startIdx = std::max((size_t)0, (size_t)std::floor(xMin));
-        size_t endIdx = std::min((size_t)candles.size(), (size_t)std::ceil(xMax));
-        
-        for (size_t i = startIdx; i < endIdx; i++) {
-            double x = (double)i;
-            ImU32 color = candles[i].isBullish() ? 
-                IM_COL32(0, 180, 80, 180) : IM_COL32(180, 50, 50, 180);
-            
-            double xs[2] = {x - 0.35, x + 0.35};
-            double vs[2] = {candles[i].volume, candles[i].volume};
-            ImPlot::PlotBars("##vol", xs, vs, 2, 0.7);
-        }
-    }
-    
-    const std::deque<Candlestick>& getCandles() const { return candles; }
-    double getPriceMin() const { return priceMin; }
-    double getPriceMax() const { return priceMax; }
-    size_t size() const { return candles.size(); }
 };
 
-// Helper function to display candlestick statistics
-void displayStatistics(const std::deque<Candlestick>& candles, double currentPrice, double currentOpen) {
-    if (candles.empty()) return;
-    
-    ImGui::Begin("Market Statistics");
-    
-    const auto& latest = candles.back();
-    
-    ImGui::Text("Current Market State:");
-    ImGui::Separator();
-    ImGui::Text("Open:  $%.2f", currentOpen);
-    ImGui::Text("Current: $%.2f", currentPrice);
-    ImGui::Text("High:  $%.2f", latest.high);
-    ImGui::Text("Low:   $%.2f", latest.low);
-    ImGui::Text("Close: $%.2f", latest.close);
-    ImGui::Text("Volume: %.0f", latest.volume);
-    
-    // Calculate percentage change
-    double change = ((currentPrice - currentOpen) / currentOpen) * 100.0;
-    ImGui::Text("Change: %.2f%%", change);
-    if (change > 0) {
-        ImGui::SameLine();
-        ImGui::TextColored(ImVec4(0, 1, 0, 1), "▲");
-    } else if (change < 0) {
-        ImGui::SameLine();
-        ImGui::TextColored(ImVec4(1, 0, 0, 1), "▼");
-    }
-    
-    // Candle analysis
-    ImGui::Separator();
-    ImGui::Text("Candle Analysis:");
-    ImGui::Text("Type: %s", latest.isBullish() ? "Bullish (Green)" : "Bearish (Red)");
-    ImGui::Text("Body/Wick Ratio: %.2f", latest.getBodyLength() / latest.getTotalRange());
-    
-    // Performance statistics
-    if (candles.size() > 1) {
-        double totalChange = ((candles.back().close - candles.front().open) / candles.front().open) * 100.0;
-        ImGui::Text("Total Change (last %zu candles): %.2f%%", candles.size(), totalChange);
-    }
-    
-    // Volatility indicator
-    double avgRange = 0;
-    for (const auto& candle : candles) {
-        avgRange += candle.getTotalRange();
-    }
-    avgRange /= candles.size();
-    ImGui::Text("Avg. Range: $%.2f", avgRange);
-    
-    // Moving average info
-    if (candles.size() >= 10) {
-        double ma10 = 0;
-        for (size_t i = candles.size() - 10; i < candles.size(); i++) {
-            ma10 += candles[i].close;
-        }
-        ma10 /= 10;
-        ImGui::Text("MA-10: $%.2f", ma10);
-        ImGui::Text("Price vs MA-10: %.2f%%", ((currentPrice - ma10) / ma10) * 100.0);
-    }
-    
-    ImGui::End();
-}
+// Registry mapping each GLFW window to its own ImGui context.
+// Needed because ImGui_ImplGlfw's input callbacks don't know which
+// window they belong to -- they operate on "whatever ImGui context is
+// currently current". With two windows sharing the process, the render
+// loop leaves a different context "current" than the one that should
+// handle an incoming input event, corrupting/segfaulting things.
+// The wrapper callbacks below fix that by looking up and switching to
+// the correct context for the specific window the event came from,
+// before forwarding to the real ImGui_ImplGlfw callback.
+static std::unordered_map<GLFWwindow*, ImGuiContext*> g_windowContextMap;
 
-// Main application class
-class CandlestickApp {
+// Individual window renderer for each GLFW window
+class WindowRenderer {
 private:
     GLFWwindow* window;
-    MarketSimulator market;
+    ImGuiContext* imguiContext;
+    ImPlotContext* implotContext;
+    std::shared_ptr<MarketData> data;
     CandlestickPlotter plotter;
-    bool running;
-    double lastUpdateTime;
-    double candleStartTime;
-    int candleCounter;
-    
-    // New features
-    bool showCandlesticks;
-    bool showLinePlot;
-    bool showVolume;
+    bool isVisible;
+    std::string windowTitle;
     int visibleCandles;
     double scrollOffset;
     bool autoScroll;
-    float candleDuration;
-    
-    // Real-time price history for line plot
-    std::deque<std::pair<double, double>> priceHistory; // (candle index, price)
-    double historyTime;
     
 public:
-    CandlestickApp() : running(true), lastUpdateTime(0), candleStartTime(0), candleCounter(0),
-                       showCandlesticks(true), showLinePlot(true), showVolume(true),
-                       visibleCandles(50), scrollOffset(0), autoScroll(true),
-                       candleDuration(2.0f), historyTime(0.0) {
-        initializeGLFW();
-        setupImGui();
-    }
-    
-    ~CandlestickApp() {
-        cleanup();
-    }
-    
-    void initializeGLFW() {
-        if (!glfwInit()) {
-            throw std::runtime_error("Failed to initialize GLFW");
-        }
+    WindowRenderer(GLFWwindow* win, const std::string& title, 
+                  std::shared_ptr<MarketData> marketData)
+        : window(win), data(marketData), isVisible(true), windowTitle(title),
+          visibleCandles(50), scrollOffset(0), autoScroll(true) {
         
-        // Set OpenGL version to 3.3
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-        
-        window = glfwCreateWindow(1400, 900, "Candlestick Market Simulator", NULL, NULL);
-        if (!window) {
-            glfwTerminate();
-            throw std::runtime_error("Failed to create window");
-        }
-        
+        // CRITICAL: Make this window's OpenGL context current before creating ImGui context
         glfwMakeContextCurrent(window);
-        glfwSwapInterval(1); // Enable vsync
         
-        // Setup mouse callbacks
-        glfwSetWindowUserPointer(window, this);
-    }
-    
-    void setupImGui() {
-        IMGUI_CHECKVERSION();
-        ImGui::CreateContext();
-        ImPlot::CreateContext();
+        // Create separate ImGui context for this window
+        imguiContext = ImGui::CreateContext();
+        ImGui::SetCurrentContext(imguiContext);
         
+        // Create separate ImPlot context
+        implotContext = ImPlot::CreateContext();
+        ImPlot::SetCurrentContext(implotContext);
+        
+        // Setup ImGui for this window
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
         
-        ImGui_ImplGlfw_InitForOpenGL(window, true);
+        // Register this window -> context mapping BEFORE installing any
+        // callbacks, so the wrappers below can resolve it correctly.
+        g_windowContextMap[window] = imguiContext;
+        
+        // Initialize backend WITHOUT letting it auto-install GLFW callbacks
+        // (the "false" here). Auto-installed callbacks don't know which
+        // window they came from and would operate on whatever ImGui context
+        // happens to be "current" at the time -- wrong when two windows are
+        // both alive. We install our own routing callbacks instead.
+        ImGui_ImplGlfw_InitForOpenGL(window, false);
+        installRoutedCallbacks();
+        
         ImGui_ImplOpenGL3_Init("#version 330");
         
-        // Set ImGui style - Dark theme matching Google Finance style
+        // Setup style
         ImGui::StyleColorsDark();
         ImGuiStyle& style = ImGui::GetStyle();
         style.WindowRounding = 4.0f;
@@ -463,291 +436,97 @@ public:
         ImVec4* colors = style.Colors;
         colors[ImGuiCol_WindowBg] = ImVec4(0.08f, 0.08f, 0.10f, 1.0f);
         colors[ImGuiCol_FrameBg] = ImVec4(0.15f, 0.15f, 0.18f, 1.0f);
-        colors[ImGuiCol_Button] = ImVec4(0.20f, 0.20f, 0.25f, 1.0f);
-        colors[ImGuiCol_ButtonHovered] = ImVec4(0.30f, 0.30f, 0.35f, 1.0f);
-        colors[ImGuiCol_ButtonActive] = ImVec4(0.25f, 0.25f, 0.30f, 1.0f);
     }
     
-    void cleanup() {
-        ImGui_ImplOpenGL3_Shutdown();
-        ImGui_ImplGlfw_Shutdown();
-        ImPlot::DestroyContext();
-        ImGui::DestroyContext();
-        
-        glfwDestroyWindow(window);
-        glfwTerminate();
-    }
-    
-    void updateMarket(double deltaTime) {
-        market.updateMarket(deltaTime);
-        historyTime += deltaTime;
-        
-        // Record price for line plot (every frame for smooth line)
-        double candleIndex = (double)candleCounter + (1.0 - (market.isCandleComplete(candleDuration) ? 0 : 
-            (std::chrono::duration<double>(std::chrono::steady_clock::now() - 
-             std::chrono::steady_clock::time_point()).count() - candleStartTime) / candleDuration));
-        
-        priceHistory.push_back({candleIndex, market.getCurrentPrice()});
-        while (priceHistory.size() > 2000) {
-            priceHistory.pop_front();
+    ~WindowRenderer() {
+        if (imguiContext) {
+            ImGui::SetCurrentContext(imguiContext);
+            ImPlot::SetCurrentContext(implotContext);
+            ImGui_ImplOpenGL3_Shutdown();
+            ImGui_ImplGlfw_Shutdown();
+            ImPlot::DestroyContext(implotContext);
+            ImGui::DestroyContext(imguiContext);
         }
-        
-        // Check if current candle is complete
-        if (market.isCandleComplete(candleDuration)) {
-            // Complete the current candle
-            Candlestick newCandle = market.completeCurrentCandle();
-            newCandle.timeIndex = candleCounter++;
-            plotter.addCandle(newCandle);
-            
-            // Start a new candle
-            market.startNewCandle();
-            candleStartTime = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-            
-            // Auto-scroll to keep latest candles in view
-            if (autoScroll) {
-                int totalCandles = (int)plotter.size();
-                if (totalCandles > visibleCandles) {
-                    scrollOffset = totalCandles - visibleCandles;
-                }
-            }
+        // Remove this window from the routing registry so no stale
+        // callback can ever dereference a destroyed context again.
+        g_windowContextMap.erase(window);
+    }
+    
+private:
+    // Installs callbacks that select the correct ImGui context for THIS
+    // window before forwarding to the real ImGui_ImplGlfw handler. This is
+    // what allows two independent windows/contexts to receive input safely
+    // at the same time.
+    void installRoutedCallbacks() {
+        glfwSetWindowFocusCallback(window, WindowRenderer::RoutedFocusCallback);
+        glfwSetCursorEnterCallback(window, WindowRenderer::RoutedCursorEnterCallback);
+        glfwSetCursorPosCallback(window, WindowRenderer::RoutedCursorPosCallback);
+        glfwSetMouseButtonCallback(window, WindowRenderer::RoutedMouseButtonCallback);
+        glfwSetScrollCallback(window, WindowRenderer::RoutedScrollCallback);
+        glfwSetKeyCallback(window, WindowRenderer::RoutedKeyCallback);
+        glfwSetCharCallback(window, WindowRenderer::RoutedCharCallback);
+    }
+    
+    static void SelectContextFor(GLFWwindow* win) {
+        auto it = g_windowContextMap.find(win);
+        if (it != g_windowContextMap.end()) {
+            ImGui::SetCurrentContext(it->second);
         }
     }
     
-    void renderControlPanel() {
-        ImGui::Begin("Controls", nullptr, ImGuiWindowFlags_NoCollapse);
-        
-        // Price display
-        double currentPrice = market.getCurrentPrice();
-        double openPrice = market.getCurrentOpen();
-        double change = ((currentPrice - openPrice) / openPrice) * 100.0;
-        
-        ImGui::Text("Price: "); 
-        ImGui::SameLine();
-        if (change >= 0) {
-            ImGui::TextColored(ImVec4(0.0f, 0.9f, 0.4f, 1.0f), "$%.2f", currentPrice);
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.0f, 0.9f, 0.4f, 1.0f), "(+%.2f%%)", change);
-        } else {
-            ImGui::TextColored(ImVec4(0.9f, 0.2f, 0.2f, 1.0f), "$%.2f", currentPrice);
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.9f, 0.2f, 0.2f, 1.0f), "(%.2f%%)", change);
-        }
-        
-        ImGui::Separator();
-        
-        // Playback controls
-        if (ImGui::Button(running ? "Pause" : "Resume", ImVec2(80, 30))) {
-            running = !running;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Reset", ImVec2(80, 30))) {
-            // Reset simulation
-            plotter = CandlestickPlotter(200);
-            market = MarketSimulator();
-            priceHistory.clear();
-            historyTime = 0;
-            candleCounter = 0;
-            scrollOffset = 0;
-            candleStartTime = 0;
-        }
-        
-        ImGui::Separator();
-        
-        // Chart type toggles
-        ImGui::Text("Chart Type:");
-        ImGui::Checkbox("Candlesticks", &showCandlesticks);
-        ImGui::Checkbox("Line Plot", &showLinePlot);
-        ImGui::Checkbox("Volume", &showVolume);
-        
-        ImGui::Separator();
-        
-        // View controls
-        ImGui::Text("View Settings:");
-        
-        ImGui::Checkbox("Auto-Scroll", &autoScroll);
-        
-        ImGui::SliderInt("Visible Candles", &visibleCandles, 10, 150);
-        
-        if (!autoScroll) {
-            int maxScroll = std::max(0, (int)plotter.size() - visibleCandles + 1);
-            ImGui::SliderInt("Scroll Offset", (int*)&scrollOffset, 0, maxScroll);
-        }
-        
-        ImGui::SliderFloat("Candle Speed (s)", &candleDuration, 0.5f, 10.0f);
-        
-        ImGui::Separator();
-        
-        // Stats
-        ImGui::Text("Stats:");
-        ImGui::Text("Candles: %zu", plotter.size());
-        ImGui::Text("Price History: %zu points", priceHistory.size());
-        ImGui::Text("High: $%.2f  Low: $%.2f", plotter.getPriceMax(), plotter.getPriceMin());
-        
-        ImGui::End();
+    static void RoutedFocusCallback(GLFWwindow* win, int focused) {
+        SelectContextFor(win);
+        ImGui_ImplGlfw_WindowFocusCallback(win, focused);
+    }
+    static void RoutedCursorEnterCallback(GLFWwindow* win, int entered) {
+        SelectContextFor(win);
+        ImGui_ImplGlfw_CursorEnterCallback(win, entered);
+    }
+    static void RoutedCursorPosCallback(GLFWwindow* win, double x, double y) {
+        SelectContextFor(win);
+        ImGui_ImplGlfw_CursorPosCallback(win, x, y);
+    }
+    static void RoutedMouseButtonCallback(GLFWwindow* win, int button, int action, int mods) {
+        SelectContextFor(win);
+        ImGui_ImplGlfw_MouseButtonCallback(win, button, action, mods);
+    }
+    static void RoutedScrollCallback(GLFWwindow* win, double xoffset, double yoffset) {
+        SelectContextFor(win);
+        ImGui_ImplGlfw_ScrollCallback(win, xoffset, yoffset);
+    }
+    static void RoutedKeyCallback(GLFWwindow* win, int key, int scancode, int action, int mods) {
+        SelectContextFor(win);
+        ImGui_ImplGlfw_KeyCallback(win, key, scancode, action, mods);
+    }
+    static void RoutedCharCallback(GLFWwindow* win, unsigned int c) {
+        SelectContextFor(win);
+        ImGui_ImplGlfw_CharCallback(win, c);
     }
     
-    void renderMainChart() {
-        ImGui::Begin("Candlestick Chart", nullptr, 
-            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
-        
-        ImVec2 avail = ImGui::GetContentRegionAvail();
-        float volumeHeight = showVolume ? 120.0f : 0.0f;
-        float chartHeight = avail.y - volumeHeight - 10;
-        
-        // === MAIN PRICE CHART ===
-        if (ImPlot::BeginPlot("##PriceChart", ImVec2(-1, chartHeight),
-            ImPlotFlags_NoTitle | ImPlotFlags_NoBoxSelect)) {
-            
-            int totalCandles = (int)plotter.size();
-            int liveCandleIdx = totalCandles;
-            
-            // Calculate visible range
-            double xMin, xMax;
-            if (autoScroll) {
-                xMax = std::max((double)liveCandleIdx + 0.5, (double)visibleCandles);
-                xMin = xMax - visibleCandles;
-            } else {
-                xMin = scrollOffset;
-                xMax = xMin + visibleCandles;
-            }
-            
-            // Ensure we don't scroll past the beginning
-            xMin = std::max(xMin, 0.0);
-            xMax = std::max(xMax, (double)visibleCandles);
-            
-            // Setup axes - Use NoAutoFit on X to allow scrolling
-            ImPlot::SetupAxis(ImAxis_X1, "Time (Candles)", 
-                ImPlotAxisFlags_NoLabel);
-            ImPlot::SetupAxis(ImAxis_Y1, "Price", ImPlotAxisFlags_AutoFit);
-            
-            // Set explicit limits for scrolling
-            ImPlot::SetupAxisLimits(ImAxis_X1, xMin, xMax, ImGuiCond_Always);
-            
-            // Auto-fit Y to visible data
-            double yMin = plotter.getPriceMin();
-            double yMax = plotter.getPriceMax();
-            if (totalCandles > 0) {
-                yMin = 999999; yMax = -999999;
-                int startIdx = (int)std::max(0.0, xMin);
-                int endIdx = (int)std::min((double)liveCandleIdx, xMax);
-                for (int i = startIdx; i <= endIdx && i < totalCandles; i++) {
-                    const auto& c = plotter.getCandles()[i];
-                    yMin = std::min(yMin, c.low);
-                    yMax = std::max(yMax, c.high);
-                }
-                // Include live candle
-                if (endIdx >= totalCandles) {
-                    auto live = market.getCurrentLiveCandle(candleCounter);
-                    yMin = std::min(yMin, live.low);
-                    yMax = std::max(yMax, live.high);
-                }
-                double padding = (yMax - yMin) * 0.1;
-                yMin -= padding; yMax += padding;
-            }
-            ImPlot::SetupAxisLimits(ImAxis_Y1, yMin, yMax, ImGuiCond_Always);
-            
-            // === LINE PLOT (Real-time) ===
-            if (showLinePlot && !priceHistory.empty()) {
-                // Convert price history to arrays for plotting
-                std::vector<double> xs, ys;
-                
-                for (const auto& pt : priceHistory) {
-                    if (pt.first >= xMin - 1 && pt.first <= xMax + 1) {
-                        xs.push_back(pt.first);
-                        ys.push_back(pt.second);
-                    }
-                }
-                
-                if (xs.size() >= 2) {
-                    //ImPlot::SetNextLineStyle(ImVec4(0.0f, 0.9f, 0.4f, 1.0f), 2.0f);
-                    ImPlotSpec line_spec;
-                    line_spec.LineColor = ImVec4(0.0f, 0.9f, 0.4f, 1.0f);
-                    line_spec.LineWeight = 1.5f;
-                    ImPlot::PlotLine("Price Line", xs.data(), ys.data(), (int)xs.size(), line_spec);
-                }
-            }
-            
-            // === CANDLESTICKS ===
-            if (showCandlesticks) {
-                Candlestick liveCandle = market.getCurrentLiveCandle(candleCounter);
-                plotter.plotCandlesticks(&liveCandle, xMin, xMax);
-            }
-            
-            // === MOVING AVERAGE ===
-            if (plotter.size() >= 10 && showLinePlot) {
-                std::vector<double> maX, maY;
-                int maPeriod = 10;
-                int startIdx = std::max((int)std::floor(xMin), maPeriod - 1);
-                int endIdx = std::min((int)plotter.size(), (int)std::ceil(xMax));
-                
-                for (int i = startIdx; i < endIdx; i++) {
-                    double sum = 0;
-                    for (int j = 0; j < maPeriod; j++) {
-                        sum += plotter.getCandles()[i - j].close;
-                    }
-                    maX.push_back((double)i);
-                    maY.push_back(sum / maPeriod);
-                }
-                if (!maX.empty()) {
-                    ImPlotSpec ma10_spec;
-                    ma10_spec.LineColor = ImVec4(0.0f, 1.0f, 1.0f, 1.0f);  // Cyan
-                    ma10_spec.LineWeight = 1.5f;
-                    //ImPlot::SetNextLineStyle(ImVec4(1.0f, 0.8f, 0.0f, 0.8f), 1.5f);
-                    ImPlot::PlotLine("MA-10", maX.data(), maY.data(), (int)maX.size(), ma10_spec);
-                }
-            }
-            
-            ImPlot::EndPlot();
-        }
-        
-        // === VOLUME CHART ===
-        if (showVolume) {
-            if (ImPlot::BeginPlot("##VolumeChart", ImVec2(-1, volumeHeight),
-                ImPlotFlags_NoTitle | ImPlotFlags_NoBoxSelect | ImPlotFlags_NoLegend)) {
-                
-                int totalCandles = (int)plotter.size();
-                double xMin, xMax;
-                if (autoScroll) {
-                    xMax = std::max((double)totalCandles + 0.5, (double)visibleCandles);
-                    xMin = xMax - visibleCandles;
-                } else {
-                    xMin = scrollOffset;
-                    xMax = xMin + visibleCandles;
-                }
-                xMin = std::max(xMin, 0.0);
-                xMax = std::max(xMax, (double)visibleCandles);
-                
-                ImPlot::SetupAxis(ImAxis_X1, "Time (Candles)", 
-                    ImPlotAxisFlags_NoLabel);
-                ImPlot::SetupAxis(ImAxis_Y1, "Volume", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxisLimits(ImAxis_X1, xMin, xMax, ImGuiCond_Always);
-                
-                plotter.plotVolumeBars(xMin, xMax);
-                
-                ImPlot::EndPlot();
-            }
-        }
-        
-        ImGui::End();
-    }
+public:
     
     void render() {
+        if (!isVisible) return;
+        
+        // CRITICAL: Set the correct context for this window
+        glfwMakeContextCurrent(window);
+        ImGui::SetCurrentContext(imguiContext);
+        ImPlot::SetCurrentContext(implotContext);
+        
         // Start ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         
-        // Docking setup
-        //ImGui::DockSpaceOverViewport(ImGui::GetMainViewport());
+        // Render content based on window type
+        if (windowTitle == "Candlestick Chart") {
+            renderControls();
+            renderCandlestickChart();
+        } else if (windowTitle == "Line Plot") {
+            renderLinePlotChart();
+        }
         
-        // Render UI components
-        renderControlPanel();
-        renderMainChart();
-        
-        // Display statistics in a separate window
-        displayStatistics(plotter.getCandles(), market.getCurrentPrice(), market.getCurrentOpen());
-        
-        // Render ImGui
+        // Render
         ImGui::Render();
         int display_w, display_h;
         glfwGetFramebufferSize(window, &display_w, &display_h);
@@ -757,37 +536,293 @@ public:
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         
         glfwSwapBuffers(window);
-        glfwPollEvents();
+    }
+    
+    void renderControls() {
+        ImGui::Begin("Controls", nullptr, ImGuiWindowFlags_NoCollapse);
+        
+        double currentPrice = data->getCurrentPrice();
+        double openPrice = data->getCurrentOpen();
+        double change = ((currentPrice - openPrice) / openPrice) * 100.0;
+        
+        ImGui::Text("Price: ");
+        ImGui::SameLine();
+        if (change >= 0) {
+            ImGui::TextColored(ImVec4(0.0f, 0.9f, 0.4f, 1.0f), "$%.2f (+%.2f%%)", 
+                              currentPrice, change);
+        } else {
+            ImGui::TextColored(ImVec4(0.9f, 0.2f, 0.2f, 1.0f), "$%.2f (%.2f%%)", 
+                              currentPrice, change);
+        }
+        
+        ImGui::Separator();
+        ImGui::Checkbox("Auto-Scroll", &autoScroll);
+        ImGui::SliderInt("Visible Candles", &visibleCandles, 10, 150);
+        
+        ImGui::Separator();
+        ImGui::Text("Candles: %zu", data->getCandleCount());
+        
+        if (ImGui::Button("Close This Window", ImVec2(200, 30))) {
+            isVisible = false;
+            glfwHideWindow(window);
+        }
+        
+        ImGui::End();
+    }
+    
+    void renderCandlestickChart() {
+        ImGui::Begin("Candlestick Chart", nullptr, 
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
+        
+        ImVec2 avail = ImGui::GetContentRegionAvail();
+        
+        if (ImPlot::BeginPlot("##CandleChart", ImVec2(-1, avail.y),
+            ImPlotFlags_NoTitle | ImPlotFlags_NoBoxSelect)) {
+            
+            auto candles = data->getCandles();
+            int totalCandles = candles.size();
+            
+            double xMin, xMax;
+            if (autoScroll) {
+                xMax = std::max((double)totalCandles + 0.5, (double)visibleCandles);
+                xMin = xMax - visibleCandles;
+            } else {
+                xMin = scrollOffset;
+                xMax = xMin + visibleCandles;
+            }
+            
+            xMin = std::max(xMin, 0.0);
+            xMax = std::max(xMax, (double)visibleCandles);
+            
+            ImPlot::SetupAxis(ImAxis_X1, "Time", ImPlotAxisFlags_NoLabel);
+            ImPlot::SetupAxis(ImAxis_Y1, "Price", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxisLimits(ImAxis_X1, xMin, xMax, ImGuiCond_Always);
+            
+            double yMin = data->getPriceMin();
+            double yMax = data->getPriceMax();
+            ImPlot::SetupAxisLimits(ImAxis_Y1, yMin, yMax, ImGuiCond_Always);
+            
+            Candlestick liveCandle = data->getLiveCandle();
+            plotter.plotCandlesticks(candles, &liveCandle, xMin, xMax);
+            
+            ImPlot::EndPlot();
+        }
+        
+        ImGui::End();
+    }
+    
+    void renderLinePlotChart() {
+        ImGui::Begin("Line Plot", nullptr, 
+            ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
+        
+        ImVec2 avail = ImGui::GetContentRegionAvail();
+        
+        if (ImPlot::BeginPlot("##LineChart", ImVec2(-1, avail.y),
+            ImPlotFlags_NoTitle | ImPlotFlags_NoBoxSelect)) {
+            
+            auto priceHistory = data->getPriceHistory();
+            
+            if (!priceHistory.empty()) {
+                std::vector<double> xs, ys;
+                for (const auto& pt : priceHistory) {
+                    xs.push_back(pt.first);
+                    ys.push_back(pt.second);
+                }
+                
+                ImPlot::SetupAxis(ImAxis_X1, "Time", ImPlotAxisFlags_AutoFit);
+                ImPlot::SetupAxis(ImAxis_Y1, "Price", ImPlotAxisFlags_AutoFit);
+                
+                ImPlot::PlotLine("Price", xs.data(), ys.data(), xs.size());
+            }
+            
+            ImPlot::EndPlot();
+        }
+        
+        // Add close button
+        ImGui::Begin("Line Plot Controls", nullptr, ImGuiWindowFlags_NoCollapse);
+        if (ImGui::Button("Close This Window", ImVec2(200, 30))) {
+            isVisible = false;
+            glfwHideWindow(window);
+        }
+        ImGui::End();
+        
+        ImGui::End();
+    }
+    
+    bool isWindowVisible() const { return isVisible; }
+    void show() { 
+        isVisible = true; 
+        glfwShowWindow(window);
+    }
+    GLFWwindow* getWindow() const { return window; }
+};
+
+// Main application controller
+class ApplicationController {
+private:
+    std::atomic<bool> running;
+    std::atomic<bool> terminalActive;
+    std::shared_ptr<MarketData> marketData;
+    MarketSimulator simulator;
+    std::unique_ptr<WindowRenderer> candlestickRenderer;
+    std::unique_ptr<WindowRenderer> linePlotRenderer;
+    std::thread terminalThread;
+    GLFWwindow* hiddenContextWindow; // Hidden window for OpenGL context sharing
+    
+public:
+    ApplicationController() 
+        : running(true), terminalActive(true),
+          marketData(std::make_shared<MarketData>(200)),
+          hiddenContextWindow(nullptr) {}
+    
+    void initialize() {
+        // CRITICAL: Create a hidden window first to establish OpenGL context
+        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+        hiddenContextWindow = glfwCreateWindow(1, 1, "Hidden Context", NULL, NULL);
+        if (!hiddenContextWindow) {
+            throw std::runtime_error("Failed to create hidden context window");
+        }
+        glfwMakeContextCurrent(hiddenContextWindow);
+        
+        // Now create visible windows with shared context
+        glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
+        
+        GLFWwindow* candleWin = glfwCreateWindow(1200, 800, "Candlestick Chart", NULL, hiddenContextWindow);
+        if (!candleWin) {
+            glfwDestroyWindow(hiddenContextWindow);
+            throw std::runtime_error("Failed to create candlestick window");
+        }
+        
+        GLFWwindow* lineWin = glfwCreateWindow(1200, 800, "Line Plot", NULL, hiddenContextWindow);
+        if (!lineWin) {
+            glfwDestroyWindow(candleWin);
+            glfwDestroyWindow(hiddenContextWindow);
+            throw std::runtime_error("Failed to create line plot window");
+        }
+        
+        // Create separate renderers for each window
+        // Each will set up its own ImGui context with proper OpenGL context
+        candlestickRenderer = std::make_unique<WindowRenderer>(candleWin, 
+            "Candlestick Chart", marketData);
+        linePlotRenderer = std::make_unique<WindowRenderer>(lineWin, 
+            "Line Plot", marketData);
+        
+        // Start terminal display thread
+        terminalThread = std::thread(terminalDisplayThread, 
+                                    marketData, 
+                                    std::ref(running), 
+                                    std::ref(terminalActive));
     }
     
     void run() {
         auto lastTime = std::chrono::steady_clock::now();
+        double candleTimer = 0.0;
+        const double candleDuration = 2.0;
         
-        while (!glfwWindowShouldClose(window)) {
+        while (running) {
             auto currentTime = std::chrono::steady_clock::now();
             double deltaTime = std::chrono::duration<double>(currentTime - lastTime).count();
             lastTime = currentTime;
-            
-            // Limit delta time to avoid large jumps
             deltaTime = std::min(deltaTime, 0.033);
             
-            if (running) {
-                updateMarket(deltaTime);
+            // Update market simulation
+            simulator.updateMarket(deltaTime);
+            marketData->updatePrice(simulator.getCurrentPrice());
+            
+            // Add price point for line plot
+            double candleIndex = (double)marketData->getCandleCount();
+            marketData->addPricePoint(candleIndex, simulator.getCurrentPrice());
+            
+            // Handle candle completion
+            candleTimer += deltaTime;
+            if (candleTimer >= candleDuration) {
+                candleTimer -= candleDuration;
+                Candlestick candle = simulator.completeCurrentCandle(
+                    marketData->getCandleCounter());
+                marketData->addCandle(candle);
+                marketData->startNewCandle();
+                simulator.resetCandle();
             }
             
-            render();
+            // Render each window if visible
+            candlestickRenderer->render();
+            linePlotRenderer->render();
             
-            // Handle window close
-            if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-                glfwSetWindowShouldClose(window, true);
+            // Process events
+            glfwPollEvents();
+            
+            // Check for window close events
+            if (candlestickRenderer->isWindowVisible() && 
+                glfwWindowShouldClose(candlestickRenderer->getWindow())) {
+                glfwHideWindow(candlestickRenderer->getWindow());
             }
+            if (linePlotRenderer->isWindowVisible() && 
+                glfwWindowShouldClose(linePlotRenderer->getWindow())) {
+                glfwHideWindow(linePlotRenderer->getWindow());
+            }
+            
+            // Check if all windows are closed
+            if (!candlestickRenderer->isWindowVisible() && 
+                !linePlotRenderer->isWindowVisible()) {
+                running = false;
+            }
+            
+            // Check for ESC key on either window
+            if (candlestickRenderer->isWindowVisible()) {
+                glfwMakeContextCurrent(candlestickRenderer->getWindow());
+                if (glfwGetKey(candlestickRenderer->getWindow(), 
+                              GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+                    running = false;
+                }
+            }
+            if (linePlotRenderer->isWindowVisible()) {
+                glfwMakeContextCurrent(linePlotRenderer->getWindow());
+                if (glfwGetKey(linePlotRenderer->getWindow(), 
+                              GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+                    running = false;
+                }
+            }
+            
+            // Small sleep to prevent 100% CPU usage
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
+        
+        cleanup();
+    }
+    
+    void cleanup() {
+        terminalActive = false;
+        if (terminalThread.joinable()) {
+            terminalThread.join();
+        }
+        
+        // Destroy renderers first (they cleanup their ImGui contexts)
+        candlestickRenderer.reset();
+        linePlotRenderer.reset();
+        
+        // Destroy the hidden context window
+        if (hiddenContextWindow) {
+            glfwDestroyWindow(hiddenContextWindow);
+        }
+        
+        glfwTerminate();
     }
 };
 
 int main() {
+    if (!glfwInit()) {
+        std::cerr << "Failed to initialize GLFW" << std::endl;
+        return 1;
+    }
+    
+    // Set OpenGL version
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    
     try {
-        CandlestickApp app;
+        ApplicationController app;
+        app.initialize();
         app.run();
         return 0;
     } catch (const std::exception& e) {
