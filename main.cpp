@@ -390,12 +390,14 @@ private:
     int visibleCandles;
     double scrollOffset;
     bool autoScroll;
+
+    bool showControls;
     
 public:
     WindowRenderer(GLFWwindow* win, const std::string& title, 
                   std::shared_ptr<MarketData> marketData)
         : window(win), data(marketData), isVisible(true), windowTitle(title),
-          visibleCandles(50), scrollOffset(0), autoScroll(true) {
+          visibleCandles(50), scrollOffset(0), autoScroll(true), showControls(true) {
         
         // CRITICAL: Make this window's OpenGL context current before creating ImGui context
         glfwMakeContextCurrent(window);
@@ -508,7 +510,7 @@ public:
     void render() {
         if (!isVisible) return;
         
-        // CRITICAL: Set the correct context for this window
+        //  Set the correct context for this window
         glfwMakeContextCurrent(window);
         ImGui::SetCurrentContext(imguiContext);
         ImPlot::SetCurrentContext(implotContext);
@@ -523,6 +525,7 @@ public:
             renderControls();
             renderCandlestickChart();
         } else if (windowTitle == "Line Plot") {
+            renderLinePlotControls();
             renderLinePlotChart();
         }
         
@@ -539,7 +542,7 @@ public:
     }
     
     void renderControls() {
-        ImGui::Begin("Controls", nullptr, ImGuiWindowFlags_NoCollapse);
+        ImGui::Begin("Controls", &showControls, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize);
         
         double currentPrice = data->getCurrentPrice();
         double openPrice = data->getCurrentOpen();
@@ -561,6 +564,37 @@ public:
         
         ImGui::Separator();
         ImGui::Text("Candles: %zu", data->getCandleCount());
+        
+        if (ImGui::Button("Close This Window", ImVec2(200, 30))) {
+            isVisible = false;
+            glfwHideWindow(window);
+        }
+        
+        ImGui::End();
+    }
+
+    void renderLinePlotControls() {
+        ImGui::Begin("Controls", &showControls, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize);
+        double currentPrice = data->getCurrentPrice();
+        double openPrice = data->getCurrentOpen();
+        double change = ((currentPrice - openPrice) / openPrice) * 100.0;
+
+        // Display like a stock ticker
+        ImGui::Text("Current Price: ");
+        ImGui::SameLine();
+        if (change >= 0) {
+            ImGui::TextColored(ImVec4(0.0f, 0.9f,0.4f, 1.0f), "$%.2f (+%.2f%%)", currentPrice, change);
+        } else {
+            ImGui::TextColored(ImVec4(0.9f, 0.2f, 0.2f, 1.0f), "$%.2f (%.2f%%)", currentPrice, change);
+        }
+
+        ImGui::Separator();
+        ImGui::Text("Open: $%.2f", openPrice);
+        ImGui::Text("High: $%.2f", data->getCurrentPrice() > openPrice ? data->getCurrentPrice() : openPrice);
+        ImGui::Text("Low: $%.2f", data->getCurrentPrice() < openPrice ? data->getCurrentPrice() : openPrice);
+               
+        ImGui::Separator();
+        ImGui::Text("Data Points: %zu", data->getPriceHistory().size());
         
         if (ImGui::Button("Close This Window", ImVec2(200, 30))) {
             isVisible = false;
@@ -610,8 +644,10 @@ public:
         
         ImGui::End();
     }
+
+
     
-    void renderLinePlotChart() {
+    /*void renderLinePlotChart() {
         ImGui::Begin("Line Plot", nullptr, 
             ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
         
@@ -647,8 +683,114 @@ public:
         ImGui::End();
         
         ImGui::End();
+    }*/  
+         
+void renderLinePlotChart() {
+    ImGui::Begin("Line Plot", nullptr, 
+        ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoScrollbar);
+    
+    ImVec2 avail = ImGui::GetContentRegionAvail();
+    
+    if (ImPlot::BeginPlot("##LineChart", ImVec2(-1, avail.y),
+        ImPlotFlags_NoTitle | ImPlotFlags_NoBoxSelect)) {
+        
+        // Get all price history data
+        auto priceHistory = data->getPriceHistory();
+        
+        if (!priceHistory.empty()) {
+            // Convert to vectors for plotting
+            std::vector<double> xs, ys;
+            xs.reserve(priceHistory.size());
+            ys.reserve(priceHistory.size());
+            
+            for (const auto& pt : priceHistory) {
+                xs.push_back(pt.first);
+                ys.push_back(pt.second);
+            }
+
+            int totalPoints = xs.size();
+            double xMax = (double)totalPoints;
+            double xMin = std::max(0.0, xMax - visibleCandles); // Use the slider value
+            
+            // Setup axes with auto-fit
+            ImPlot::SetupAxis(ImAxis_X1, "Time", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxis(ImAxis_Y1, "Price", ImPlotAxisFlags_AutoFit);
+            
+            
+            // Plot the full price history as a line (like Google Finance chart)
+            ImPlot::PlotLine("Price", xs.data(), ys.data(), xs.size());
+            
+            // Add a marker at the current price point
+            if (!ys.empty()) {
+                // Get the last price point
+                double lastX = xs.back();
+                double lastY = ys.back();
+                
+                // For older ImPlot versions, we can't set marker style directly
+                // We'll plot the same point with a different color to act as a marker
+                // First, plot a small scatter point at the current price
+                //ImPlot::SetNextLineStyle(IM_COL32(0, 200, 255, 200), 2.0f);
+                ImPlotSpec currentPriceSpec;
+                currentPriceSpec.LineColor = ImVec4(0.0f, 0.784f, 1.0f, 0.784f);
+                currentPriceSpec.LineWeight = 2.0f;
+                ImPlot::PlotLine("##CurrentPriceLine", &lastX, &lastY, 1, currentPriceSpec);
+                
+                // Add a horizontal line at current price
+                // Get plot limits using the correct signature
+                ImPlotRect limits = ImPlot::GetPlotLimits(ImAxis_X1, ImAxis_Y1);
+                double xMin = limits.X.Min;
+                double xMax = limits.X.Max;
+                
+                // Create horizontal line data
+                //std::vector<double> hx = {xMin, xMax};
+                //std::vector<double> hy = {lastY, lastY};
+                std::vector<double> hx = {-1e9, 1e9}; // Extends all the way left and right
+                std::vector<double> hy = {lastY, lastY};
+                
+                // Plot horizontal line
+                //ImPlot::SetNextLineStyle(IM_COL32(255, 255, 255, 80), 1.0f);
+                //ImPlotSpec priceLevelSpec;
+                //priceLevelSpec.LineColor = ImVec4(1.0f, 1.0f, 1.0f, 0.314f);
+                //priceLevelSpec.LineWeight = 1.0f;
+                //ImPlot::PlotLine("##PriceLevel", hx.data(), hy.data(), 2, priceLevelSpec);
+                // 1. Setup the main Price History Line style
+                ImPlotSpec priceHistorySpec;
+
+                // Distinct Green Line (RGBA: 0.0f, 0.8f, 0.3f, 1.0f)
+                priceHistorySpec.LineColor = ImVec4(0.0f, 0.8f, 0.3f, 1.0f);
+                priceHistorySpec.LineWeight = 2.0f;
+
+                // Shaded under-fill style configuration
+                priceHistorySpec.FillColor = ImVec4(0.0f, 0.8f, 0.3f, 1.0f); 
+                priceHistorySpec.FillAlpha = 0.15f; // Low opacity for a subtle gradient/shade
+
+                // CRITICAL: You must enable the Shaded flag so ImPlot renders the area fill
+                priceHistorySpec.Flags = ImPlotLineFlags_Shaded;
+
+                // 2. Pass the spec structure into your main line plot
+                ImPlot::PlotLine("Price", xs.data(), ys.data(), xs.size(), priceHistorySpec);
+
+            }
+            
+            // Add data point count info using the correct Annotation API
+            double yPos = ys.back() + (data->getPriceMax() - data->getPriceMin()) * 0.05;
+            ImVec4 textColor(1.0f, 1.0f, 1.0f, 0.8f);
+            char buffer[64];
+            snprintf(buffer, sizeof(buffer), "Points: %zu", priceHistory.size());
+            ImPlot::Annotation(priceHistory.size() / 2.0, yPos, textColor, ImVec2(0, 0), false, buffer);
+        } else {
+            // If no data yet, set up axes anyway
+            ImPlot::SetupAxis(ImAxis_X1, "Time", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxis(ImAxis_Y1, "Price", ImPlotAxisFlags_AutoFit);
+        }
+        
+        ImPlot::EndPlot();
     }
     
+    ImGui::End();
+}
+         
+     
     bool isWindowVisible() const { return isVisible; }
     void show() { 
         isVisible = true; 
@@ -684,7 +826,7 @@ public:
         }
         glfwMakeContextCurrent(hiddenContextWindow);
         
-        // Now create visible windows with shared context
+        // create visible windows with shared context
         glfwWindowHint(GLFW_VISIBLE, GLFW_TRUE);
         
         GLFWwindow* candleWin = glfwCreateWindow(1200, 800, "Candlestick Chart", NULL, hiddenContextWindow);
